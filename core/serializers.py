@@ -14,9 +14,16 @@ def amount(minimum=0, **kwargs):
 
 class VirtualInput(serializers.Serializer):
     resource_pool = serializers.PrimaryKeyRelatedField(queryset=ResourcePool.objects.filter(is_active=True))
-    vcpu = amount("0.01")
-    ram_gb = amount("0.01")
-    hdd_gb = amount("0.01")
+    vcpu = amount()
+    ram_gb = amount()
+    hdd_gb = amount()
+
+    def validate(self, attrs):
+        if not any(attrs[field] > 0 for field in ("vcpu", "ram_gb", "hdd_gb")):
+            raise serializers.ValidationError(
+                "Хотя бы одно из полей vCPU, RAM или HDD должно быть больше нуля."
+            )
+        return attrs
 
 
 class ItemInput(serializers.Serializer):

@@ -289,7 +289,8 @@ function itemEditor(item, index) {
   const vmFields = [
     input("resource_pool", "Пул ресурсов", vm.resource_pool, {required: true, choices: metadata.pools.map(pool => [pool.pk, pool.pool_name])}),
     ...[["vcpu", "vCPU на ВМ"], ["ram_gb", "RAM на ВМ, ГБ"], ["hdd_gb", "HDD на ВМ, ГБ"]].map(([name, label]) =>
-      input(name, label, vm[name], {type: "number", required: true, extra: 'min="0.01" step="0.01"'})),
+      input(name, label, vm[name], {type: "number", required: true, extra: 'min="0" step="0.01"'})),
+    '<p class="muted wide">Можно указать 0 для ненужных ресурсов. Хотя бы одно из полей vCPU, RAM или HDD должно быть больше нуля.</p>',
     ...[["start_date", "Дата начала"], ["end_date", "Дата окончания"]].map(([name, label]) =>
       input(name, label, item[name], {type: "date", required: true})),
   ].join("");
@@ -396,6 +397,16 @@ function renderWizard() {
       </form>
     </section></div>`;
   const form = document.querySelector("#wizard-form");
+  form.querySelectorAll("[data-item]").forEach(block => {
+    const fields = ["vcpu", "ram_gb", "hdd_gb"].map(name => block.querySelector(`[name="${name}"]`));
+    if (fields.some(field => !field)) return;
+    const validateResources = () => {
+      const allZero = fields.every(field => field.value !== "" && field.valueAsNumber === 0);
+      fields[0].setCustomValidity(allZero ? "Хотя бы одно из полей vCPU, RAM или HDD должно быть больше нуля." : "");
+    };
+    fields.forEach(field => field.addEventListener("input", validateResources));
+    validateResources();
+  });
   form.querySelector("[data-back]")?.addEventListener("click", () => {
     captureStep(form);
     showStep(step - 1);

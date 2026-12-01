@@ -107,10 +107,7 @@ def available_actions(request, user):
             return ["close"]
     if RoleCode.IT in roles:
         if state == Status.IT:
-            actions = ["it_approve", "return"]
-            if route_owners(request) - {user.pk}:
-                actions.insert(1, "to_owner")
-            return actions
+            return ["it_approve", "return"]
         if state == Status.APPROVED:
             return ["start"]
         if state == Status.IN_PROGRESS:

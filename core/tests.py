@@ -102,6 +102,22 @@ class PlanningTests(TestCase):
                 self.assertEqual(response.status_code, 400, response.data)
         self.assertEqual(Request.objects.count(), 0)
 
+    def test_virtual_resources_allow_individual_zeros_but_require_positive_resource(self):
+        self.as_user("employee")
+        for values, expected in [
+            ((0, 0, 100), 200), ((0, 16, 0), 200), ((2, 0, 0), 200),
+            ((0, 0, 0), 400), ((-1, 0, 100), 400),
+            ((0, -1, 100), 400), ((2, 0, -1), 400),
+        ]:
+            with self.subTest(values=values):
+                item = self.virtual()
+                item["virtual_resource_details"].update(zip(("vcpu", "ram_gb", "hdd_gb"), values))
+                payload = self.payload(item)
+                quote_response = self.api.post(self.quote_url, payload, format="json")
+                self.assertEqual(quote_response.status_code, expected, quote_response.data)
+                create_response = self.api.post(self.list_url, payload, format="json")
+                self.assertEqual(create_response.status_code, 201 if expected == 200 else 400, create_response.data)
+
     def test_roles_scope_and_protected_fields(self):
         self.assertEqual(self.api.get(self.list_url).status_code, 403)
         self.as_user("employee")
@@ -128,7 +144,7 @@ class PlanningTests(TestCase):
         self.as_user("manager")
         self.assertEqual(self.api.post(self.list_url, self.payload(self.equipment()), format="json").status_code, 403)
 
-    def test_return_and_full_lifecycle_with_resource_owner_and_partial_execution(self):
+    def test_return_and_full_lifecycle_without_resource_owner_and_partial_execution(self):
         pk = self.create(self.virtual(quantity=2, vcpu=4))
         self.move(pk, "employee", "submit")
         self.move(pk, "manager", "return", expected=400, comment=" ")
@@ -141,9 +157,14 @@ class PlanningTests(TestCase):
         self.send_to_it(pk)
         self.move(pk, "it", "return", comment="Добавьте описание нагрузки")
         self.send_to_it(pk)
-        self.move(pk, "it", "to_owner")
+        self.as_user("it")
+        self.assertEqual(
+            [action["code"] for action in self.detail(pk).data["actions"]],
+            ["it_approve", "return"],
+        )
+        self.move(pk, "it", "to_owner", expected=403)
         self.move(pk, "it", "owner_approve", expected=403)
-        self.move(pk, "owner", "owner_approve")
+        self.move(pk, "it", "it_approve")
         self.move(pk, "manager", "approve")
         self.assertEqual(self.cpu_used(), 308)
         self.move(pk, "manager", "close", expected=403)
@@ -160,7 +181,7 @@ class PlanningTests(TestCase):
         self.assertEqual(result["execution"]["items"][0]["quantity"], "1.00")
         self.assertEqual(result["execution"]["items"][0]["comment"], "Поднята первая ВМ")
         self.assertIn("Уточните назначение", [comment["text"] for comment in result["comments"]])
-        self.assertEqual(len(result["history"]), 15)
+        self.assertEqual(len(result["history"]), 14)
         self.assertEqual(self.cpu_used(), 304)
         self.assertEqual(ResourceAllocation.objects.get().vcpu, 4)
         self.move(pk, "manager", "close", expected=403)
