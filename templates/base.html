@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5fb">
+  <title>{% block title %}Планирование ИТ-потребностей{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'planning.css' %}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{% url 'workspace' %}"><span class="mark" aria-hidden="true">ИТ</span> <span>Планирование <strong>потребностей</strong></span></a>
+      {% if user.is_authenticated %}
+      <div class="account">
+        <div><strong>{{ user.full_name }}</strong><span>{{ roles_label|default:user.department.department_name }}</span></div>
+        {% if user.is_staff %}<a class="text-link" href="{% url 'admin:index' %}">Администрирование</a>{% endif %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary compact">Выйти</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+  {% block content %}{% endblock %}
+</body>
+</html>

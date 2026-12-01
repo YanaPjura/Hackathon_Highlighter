@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Вход · Планирование ИТ-потребностей{% endblock %}
+{% block content %}
+<main class="shell login-shell">
+  <section class="panel login-panel">
+    <p class="eyebrow">Рабочий кабинет</p>
+    <h1>Вход в систему</h1>
+    <p class="muted">Укажите рабочую почту и пароль.</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label>Рабочая почта<input type="email" name="username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" required autofocus></label>
+      <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="button primary">Войти</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

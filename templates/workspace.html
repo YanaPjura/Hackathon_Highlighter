@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'planning.js' %}" defer></script>{% endblock %}
+{% block content %}
+<main id="workspace" class="shell" data-mode="{{ mode }}" data-request-id="{{ request_id }}" data-can-create="{{ can_create|yesno:'true,false' }}">
+  <div id="csrf" hidden>{% csrf_token %}</div>
+  <p id="feedback" class="notice" role="status" hidden></p>
+  <div id="content" aria-busy="true"><p class="muted">Загрузка…</p></div>
+  <noscript>Для работы кабинета включите JavaScript.</noscript>
+</main>
+{% endblock %}
